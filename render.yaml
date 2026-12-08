@@ -1,0 +1,51 @@
+# Render blueprint for the Seller Hub backend.
+# In Render: New > Blueprint > connect this repo. Render reads this file and
+# creates the service with the settings below. You then fill in the secret
+# values (the ones marked `sync: false`) in the dashboard — they are never
+# committed to the repo.
+services:
+  - type: web
+    name: seller-hub-backend
+    runtime: node
+    plan: starter            # "free" sleeps after ~15 min idle (pauses background sync); "starter" stays always-on
+    # Playwright (portal scraper) needs a browser installed at build time:
+    buildCommand: npm install && npx playwright install --with-deps chromium
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: API_URL
+        value: https://seller-hub-backend.onrender.com
+      - key: MONGODB_DB
+        value: sellerhub
+      # --- secrets: set these in the Render dashboard (they stay out of git) ---
+      - key: MONGODB_URI
+        sync: false
+      - key: FRONTEND_URL        # your Vercel URL, e.g. https://seller-hub-frontend.vercel.app
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_NAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: HYPERPURE_EMAIL
+        sync: false
+      - key: SWIGGY_PORTAL_EMAIL
+        sync: false
+      - key: SWIGGY_PORTAL_PASSWORD
+        sync: false
+      - key: HDFC_ADVICE_PASSWORD
+        sync: false
+      - key: AXIS_STATEMENT_PASSWORD
+        sync: false

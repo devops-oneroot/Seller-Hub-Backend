@@ -1,0 +1,23 @@
+{
+  "name": "oneroot-seller-hub-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "cors": "^2.8.5",
+    "exceljs": "^4.4.0",
+    "express": "^5.1.0",
+    "mongodb": "^7.10.0",
+    "playwright": "^1.65.2",
+    "tesseract.js": "^7.0.0",
+    "unpdf": "^2.2.3"
+  }
+}

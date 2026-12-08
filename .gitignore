@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Secrets — never commit (only .env.example, the template, is tracked)
+.env
+.env.*
+!.env.example
+
+# Local data, backups and DB dumps (contain real business data)
+data/
+
+# Logs / OS cruft
+*.log
+.DS_Store

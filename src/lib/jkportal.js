@@ -35,7 +35,12 @@ const plainError = (e) => {
 
 async function browser() {
   const { chromium } = await import("playwright");
-  return chromium.launch();
+  // Flags for a constrained container (e.g. Render): the sandbox needs privileges we don't have,
+  // /dev/shm is tiny so Chromium must use /tmp, and there's no GPU. Without these Chromium often
+  // crashes or gets OOM-killed on launch, which looks like the whole instance restarting.
+  return chromium.launch({
+    args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--no-zygote", "--single-process"],
+  });
 }
 
 // Fills the Zoho sign-in form (it lives inside an iframe).

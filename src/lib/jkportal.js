@@ -43,7 +43,13 @@ async function browser() {
   // Render) never has to launch it and OOM. Set JK_BROWSER_WS to the service's Playwright WebSocket
   // endpoint (wss://...). Unset -> launch Chromium locally (dev, or a host with enough RAM).
   const ws = String(process.env.JK_BROWSER_WS || "").trim();
-  if (ws) return chromium.connect(ws, { timeout: 60_000 });
+  if (ws) {
+    // A Playwright-server endpoint (contains "playwright") uses connect(); a plain CDP endpoint uses
+    // connectOverCDP(), which is version-tolerant and the safest default with services like Browserless.
+    return /playwright/i.test(ws)
+      ? chromium.connect(ws, { timeout: 120_000 })
+      : chromium.connectOverCDP(ws, { timeout: 120_000 });
+  }
   // Flags for a constrained container: the sandbox needs privileges we don't have, /dev/shm is tiny
   // so Chromium must use /tmp, and there's no GPU. Without these Chromium often crashes on launch.
   return chromium.launch({

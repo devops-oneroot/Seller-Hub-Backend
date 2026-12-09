@@ -6,7 +6,7 @@ import { intervalMinutes, syncAccount } from "../lib/autosync.js";
 import { gmailDomain, requireAdmin } from "../lib/session.js";
 import { login as hpLogin, status as hpStatus } from "../lib/hyperpure.js";
 import { hpIntervalMinutes, syncHyperpure } from "../lib/hpsync.js";
-import { jkMatches, jkStatus, setJkTies, syncJupiterKart } from "../lib/jkportal.js";
+import { jkMatches, jkStatus, setJkTies, startJupiterKart } from "../lib/jkportal.js";
 import { hdfcMatches, mailPayStatus, setHdfcTies, syncMailPayments } from "../lib/mailpay.js";
 import { syncBankStatements, bankMailStatus, applyBankMailMatch } from "../lib/bankmail.js";
 import { readIntegration } from "../lib/storage.js";
@@ -52,7 +52,7 @@ router.get("/bankstatements", asyncHandler(async (req, res) => res.json(await ba
 router.post("/bankstatements/sync", requireAdmin, asyncHandler(async (req, res) => res.json(await syncBankStatements({ all: !!req.body?.all }))));
 router.post("/bankstatements/apply", requireAdmin, asyncHandler(async (req, res) => res.json(await applyBankMailMatch(req.body?.match || {}))));
 router.get("/jupiterkart", asyncHandler(async (req, res) => res.json(await jkStatus())));
-router.post("/jupiterkart/sync", requireAdmin, asyncHandler(async (req, res) => res.json(await syncJupiterKart())));
+router.post("/jupiterkart/sync", requireAdmin, asyncHandler(async (req, res) => res.json(startJupiterKart())));
 // Matching screen: portal payments with their GRN; POST { ties: { invoice: grnId | "none" | "" } } saves hand-made matches.
 // Hyperpure HDFC advices: matches per advice; POST { ties: { utr: [grnIds] | "none" | null } }
 router.get("/hdfc/matches", asyncHandler(async (req, res) => res.json(await hdfcMatches())));

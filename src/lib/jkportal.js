@@ -177,9 +177,19 @@ export async function syncJupiterKart() {
   } finally { running.on = false; }
 }
 
+// The portal scrape can run for minutes — far longer than a proxy/gateway (e.g. Vercel) will hold a
+// request open. So kick it off in the background and return at once; the page polls jkStatus() (which
+// reports `running`) and shows the result when it finishes.
+export function startJupiterKart() {
+  if (!configured()) return { started: false, skipped: "SWIGGY_PORTAL_EMAIL / SWIGGY_PORTAL_PASSWORD not set" };
+  if (running.on) return { started: false, running: true, skipped: "already running" };
+  syncJupiterKart().catch(() => {}); // errors are recorded on the integration and shown on the page
+  return { started: true, running: true };
+}
+
 export async function jkStatus() {
   const s = (await readIntegration(ID)) || {};
-  return { configured: configured(), email: jkEmail(), connected: !!s.connected && !!s.storage, lastLogin: s.lastLogin || null, lastSync: s.lastSync || null, lastError: s.lastError || "", lastErrorAt: s.lastErrorAt || null, lastResult: s.lastResult || null, payments: s.lastPayments || [], intervalHours: jkIntervalHours() };
+  return { configured: configured(), running: running.on, email: jkEmail(), connected: !!s.connected && !!s.storage, lastLogin: s.lastLogin || null, lastSync: s.lastSync || null, lastError: s.lastError || "", lastErrorAt: s.lastErrorAt || null, lastResult: s.lastResult || null, payments: s.lastPayments || [], intervalHours: jkIntervalHours() };
 }
 
 export function startJupiterKartScheduler() {

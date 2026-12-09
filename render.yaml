@@ -8,8 +8,10 @@ services:
     name: seller-hub-backend
     runtime: node
     plan: starter            # "free" sleeps after ~15 min idle (pauses background sync); "starter" stays always-on
-    # Playwright (portal scraper) needs a browser installed at build time:
-    buildCommand: npm install && npx playwright install --with-deps chromium
+    # Playwright (portal scraper) needs Chromium installed at build time. No --with-deps:
+    # Render's native runtime blocks the root/apt step it runs. PLAYWRIGHT_BROWSERS_PATH=0
+    # (below) makes it install into node_modules so it survives free-tier sleep/wake.
+    buildCommand: npm install && npx playwright install chromium
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
@@ -22,6 +24,8 @@ services:
         value: https://seller-hub-backend.onrender.com
       - key: MONGODB_DB
         value: sellerhub
+      - key: PLAYWRIGHT_BROWSERS_PATH   # install Chromium into node_modules (survives free-tier restarts)
+        value: "0"
       # --- secrets: set these in the Render dashboard (they stay out of git) ---
       - key: MONGODB_URI
         sync: false

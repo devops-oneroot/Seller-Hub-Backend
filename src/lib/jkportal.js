@@ -11,6 +11,10 @@ const ID = "jupiterkart";
 export const jkEmail = () => String(process.env.SWIGGY_PORTAL_EMAIL || "").trim();
 const configured = () => !!(jkEmail() && process.env.SWIGGY_PORTAL_PASSWORD);
 export const jkIntervalHours = () => Math.max(1, +process.env.JK_SYNC_HOURS || 6);
+// The portal scrape runs Chromium, which needs more memory than a small (512 MB) host has — launching
+// it there OOM-kills the whole process. Set JK_PORTAL_SYNC=off on such hosts to disable auto + manual
+// portal sync (run it from a machine with enough RAM instead). Unset/anything else = enabled.
+const syncEnabled = () => !/^(0|off|false|no)$/i.test(String(process.env.JK_PORTAL_SYNC ?? "").trim());
 
 const v = (c) => (Array.isArray(c) ? c[c.length - 1] : c);
 const num = (s) => +String(s ?? "").replace(/[^\d.-]/g, "") || 0;
@@ -35,9 +39,13 @@ const plainError = (e) => {
 
 async function browser() {
   const { chromium } = await import("playwright");
-  // Flags for a constrained container (e.g. Render): the sandbox needs privileges we don't have,
-  // /dev/shm is tiny so Chromium must use /tmp, and there's no GPU. Without these Chromium often
-  // crashes or gets OOM-killed on launch, which looks like the whole instance restarting.
+  // Option C: run Chromium on a remote browser service (e.g. Browserless) so a small host (512 MB
+  // Render) never has to launch it and OOM. Set JK_BROWSER_WS to the service's Playwright WebSocket
+  // endpoint (wss://...). Unset -> launch Chromium locally (dev, or a host with enough RAM).
+  const ws = String(process.env.JK_BROWSER_WS || "").trim();
+  if (ws) return chromium.connect(ws, { timeout: 60_000 });
+  // Flags for a constrained container: the sandbox needs privileges we don't have, /dev/shm is tiny
+  // so Chromium must use /tmp, and there's no GPU. Without these Chromium often crashes on launch.
   return chromium.launch({
     args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--no-zygote", "--single-process"],
   });
@@ -187,6 +195,7 @@ export async function syncJupiterKart() {
 // reports `running`) and shows the result when it finishes.
 export function startJupiterKart() {
   if (!configured()) return { started: false, skipped: "SWIGGY_PORTAL_EMAIL / SWIGGY_PORTAL_PASSWORD not set" };
+  if (!syncEnabled()) return { started: false, skipped: "Portal sync is turned off on this server (JK_PORTAL_SYNC=off) because Chromium needs more memory than it has. Run it from a machine with more RAM." };
   if (running.on) return { started: false, running: true, skipped: "already running" };
   syncJupiterKart().catch(() => {}); // errors are recorded on the integration and shown on the page
   return { started: true, running: true };
@@ -194,11 +203,12 @@ export function startJupiterKart() {
 
 export async function jkStatus() {
   const s = (await readIntegration(ID)) || {};
-  return { configured: configured(), running: running.on, email: jkEmail(), connected: !!s.connected && !!s.storage, lastLogin: s.lastLogin || null, lastSync: s.lastSync || null, lastError: s.lastError || "", lastErrorAt: s.lastErrorAt || null, lastResult: s.lastResult || null, payments: s.lastPayments || [], intervalHours: jkIntervalHours() };
+  return { configured: configured(), enabled: syncEnabled(), running: running.on, email: jkEmail(), connected: !!s.connected && !!s.storage, lastLogin: s.lastLogin || null, lastSync: s.lastSync || null, lastError: s.lastError || "", lastErrorAt: s.lastErrorAt || null, lastResult: s.lastResult || null, payments: s.lastPayments || [], intervalHours: jkIntervalHours() };
 }
 
 export function startJupiterKartScheduler() {
   if (globalThis.__jkTimer || !configured()) return;
+  if (!syncEnabled()) { console.log("[jupiterkart] portal sync is OFF (JK_PORTAL_SYNC=off) — not launching Chromium on this host"); return; }
   globalThis.__jkTimer = setInterval(() => syncJupiterKart().catch(() => {}), jkIntervalHours() * 3600e3);
   setTimeout(() => syncJupiterKart().catch(() => {}), 60_000);
   console.log(`[jupiterkart] reading portal payments every ${jkIntervalHours()} h`);

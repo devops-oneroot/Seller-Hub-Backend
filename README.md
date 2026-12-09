@@ -45,6 +45,8 @@ Optional, per integration (only needed to enable that source):
 | --- | --- |
 | `HYPERPURE_EMAIL` | Zomato Hyperpure seller portal (email-OTP login; OTP read from the connected inbox). |
 | `SWIGGY_PORTAL_EMAIL`, `SWIGGY_PORTAL_PASSWORD` | Swiggy/Jupiter Kart vendor portal (read-only). |
+| `JK_BROWSER_WS` | Playwright WebSocket endpoint of a remote browser service (e.g. Browserless). Set this when the host is too small to launch Chromium (a 512 MB instance OOMs); blank = launch Chromium locally. |
+| `JK_PORTAL_SYNC` | Set to `off` to disable Jupiter Kart portal sync on this host (no auto/manual sync, no Chromium). Blank/anything else = enabled. |
 | `HDFC_ADVICE_PASSWORD` | Opens Hyperpure's password-protected HDFC payment-advice PDFs. |
 | `AXIS_STATEMENT_PASSWORD` | Opens password-protected Axis statement PDFs. |
 
